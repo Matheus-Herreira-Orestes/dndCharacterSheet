@@ -2,7 +2,40 @@
 
 A Spring Boot REST API for a Dungeons & Dragons character-sheet application. It provides JWT-based authentication, a local catalog of official D&D 5e content, homebrew weapons, and character-photo uploads.
 
-On its first successful startup, the application imports official spells, weapons, classes, subclasses, and class levels from [D&D 5e API](https://www.dnd5eapi.co/). If that service is unavailable, the application still starts and retries the import on a later startup.
+Startup importers attempt to populate the local reference catalog from the [D&D 5e API](https://www.dnd5eapi.co/).
+
+## API demo
+
+The images below show excerpts from real requests to a local API and PostgreSQL instance. The JWT and record IDs are omitted.
+
+![Register, log in, and create a private homebrew weapon](docs/screenshots/01-auth-and-create.png)
+
+![Compare access as the weapon creator, a second user, and an unauthenticated client](docs/screenshots/02-weapon-visibility.png)
+
+The demo verifies the homebrew workflow. See [catalog startup notes](docs/architecture.md#catalog-startup-notes) for the import issues observed during the local run.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    Client["API client"] -->|"HTTP / JSON or multipart"| Security["Spring Security + JWT filter"]
+    subgraph App["Spring Boot application"]
+        Security --> Controllers["REST controllers"]
+        Controllers --> Services["Weapon and photo services"]
+        Controllers --> Auth["Authentication manager"]
+        Controllers --> Integration["D&D integration service"]
+        Services --> Repos["Spring Data JPA"]
+        Auth --> Repos
+        Services --> Storage["Photo storage service"]
+        Seed["Startup catalog importers"] --> Integration
+        Seed --> Repos
+    end
+    Integration -->|"WebClient"| Upstream["D&D 5e API"]
+    Repos --> DB[("PostgreSQL")]
+    Storage --> Photos[("Local photo directory / Compose volume")]
+```
+
+See [architecture and scaling](docs/architecture.md) for the domain model, request flow, trade-offs, and deployment plan.
 
 ## Stack
 
@@ -108,7 +141,7 @@ curl http://localhost:8080/weapon \
 
 | Method | Route | Purpose |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Create a user (`USER` or `ADMIN`) |
+| `POST` | `/auth/register` | Create a user for the local demo |
 | `POST` | `/auth/login` | Authenticate and receive a JWT |
 | `POST` | `/weapon` | Create a homebrew weapon |
 | `GET` | `/weapon` | List official/public weapons and the authenticated user's weapons |
