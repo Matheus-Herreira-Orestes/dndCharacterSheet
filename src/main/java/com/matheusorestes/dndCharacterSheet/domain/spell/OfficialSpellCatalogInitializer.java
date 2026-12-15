@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.matheusorestes.dndCharacterSheet.domain.catalog.CatalogSource;
@@ -16,6 +17,7 @@ import com.matheusorestes.dndCharacterSheet.integration.service.DndApiService;
 
 /** Seeds the local spell catalog once, after Hibernate has created its tables. */
 @Component
+@ConditionalOnProperty(name = "app.catalog.seed-enabled", havingValue = "true", matchIfMissing = true)
 public class OfficialSpellCatalogInitializer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(OfficialSpellCatalogInitializer.class);
 

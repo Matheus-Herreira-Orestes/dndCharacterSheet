@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL}
+    username: ${TEST_DATABASE_USERNAME:postgres}
+    password: ${TEST_DATABASE_PASSWORD:postgres}
+
+app:
+  catalog:
+    seed-enabled: false
+
+api:
+  security:
+    token:
+      secret: integration-test-secret-for-local-tests-only

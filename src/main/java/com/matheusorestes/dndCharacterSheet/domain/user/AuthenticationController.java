@@ -7,12 +7,10 @@ import com.matheusorestes.dndCharacterSheet.domain.infra.security.TokenService;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,20 +20,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RequestMapping("/auth")
 public class AuthenticationController {
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
+    private final RegistrationService registrationService;
+    private final TokenService tokenService;
 
-    @Autowired
-    private UserRepository repository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private TokenService tokenService;
+    public AuthenticationController(AuthenticationManager authenticationManager,
+            RegistrationService registrationService, TokenService tokenService) {
+        this.authenticationManager = authenticationManager;
+        this.registrationService = registrationService;
+        this.tokenService = tokenService;
+    }
 
     @PostMapping("/login")
-    public ResponseEntity login(@RequestBody @Valid AuthenticationDTO dto) {
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid AuthenticationDTO dto) {
         var usernamePassword = new UsernamePasswordAuthenticationToken(dto.Login(), dto.Password());
         var auth = this.authenticationManager.authenticate(usernamePassword);
 
@@ -45,16 +42,9 @@ public class AuthenticationController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity register(@RequestBody @Valid RegisterDTO dto) {
-        if(this.repository.findByLogin(dto.Login()) != null) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        String encryptedPassword = this.passwordEncoder.encode(dto.Password());
-        User user = new User(dto.Login(), encryptedPassword, dto.Role());
-
-        this.repository.save(user);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Void> register(@RequestBody @Valid RegisterDTO dto) {
+        registrationService.register(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
     
 }

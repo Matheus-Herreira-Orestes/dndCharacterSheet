@@ -14,11 +14,11 @@ import jakarta.validation.constraints.Size;
  * CreateWeaponDTO
  */
 public record CreateWeaponDTO(
-    @NotBlank String name,
+    @NotBlank @Size(max = 255) String name,
     boolean isPublic,
-    String weight,
-    String cost,
-    List<WeaponProperty> properties,
-    List<WeaponProficiency> proficiencies,
-    @NotNull @Size(min = 1) List<@Valid DiceTermDTO> weaponDamage
+    @Size(max = 255) String weight,
+    @Size(max = 255) String cost,
+    List<@NotNull WeaponProperty> properties,
+    List<@NotNull WeaponProficiency> proficiencies,
+    @NotNull @Size(min = 1) List<@NotNull @Valid DiceTermDTO> weaponDamage
 ) {}

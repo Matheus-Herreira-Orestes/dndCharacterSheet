@@ -2,15 +2,14 @@ package com.matheusorestes.dndCharacterSheet.domain.infra.security;
 
 import java.io.IOException;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.matheusorestes.dndCharacterSheet.domain.user.AuthorizationService;
-import com.matheusorestes.dndCharacterSheet.domain.user.UserRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,14 +19,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    @Autowired
-    private TokenService tokenService;
+    private final TokenService tokenService;
+    private final AuthorizationService authorizationService;
 
-    @Autowired
-    private AuthorizationService authorizationService;
-
-    @Autowired
-    private UserRepository repository;
+    public SecurityFilter(TokenService tokenService, AuthorizationService authorizationService) {
+        this.tokenService = tokenService;
+        this.authorizationService = authorizationService;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -37,17 +35,16 @@ public class SecurityFilter extends OncePerRequestFilter {
         if (token != null) {
             String login = tokenService.validateToken(token);
 
-            if (!login.isBlank()) {
-                UserDetails user = authorizationService.loadUserByUsername(login);
+            if (login != null && !login.isBlank()) {
+                try {
+                    UserDetails user = authorizationService.loadUserByUsername(login);
 
-                if (user != null) {
-                    var authentication =
-                        new UsernamePasswordAuthenticationToken(
-                            user, null, user.getAuthorities()
-                        );
-
-                    SecurityContextHolder.getContext()
-                        .setAuthentication(authentication);
+                    if (user != null) {
+                        var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
+                } catch (UsernameNotFoundException exception) {
+                    SecurityContextHolder.clearContext();
                 }
             }
         }
@@ -56,8 +53,9 @@ public class SecurityFilter extends OncePerRequestFilter {
 
     public String recoverToken(HttpServletRequest request) {
         var authHeader = request.getHeader("Authorization");
-        if (authHeader != null) {
-            return authHeader.replace("Bearer ", "");
+        if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String token = authHeader.substring(7).trim();
+            return token.isEmpty() ? null : token;
         }
         return null;
     }

@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.matheusorestes.dndCharacterSheet.domain.catalog.CatalogSource;
@@ -23,6 +24,7 @@ import com.matheusorestes.dndCharacterSheet.integration.service.DndApiService;
 
 /** Seeds the local weapon catalog once, after Hibernate has created its tables. */
 @Component
+@ConditionalOnProperty(name = "app.catalog.seed-enabled", havingValue = "true", matchIfMissing = true)
 public class OfficialWeaponCatalogInitializer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(OfficialWeaponCatalogInitializer.class);
     private static final Pattern DICE_PATTERN = Pattern.compile("(\\d+)d(4|6|8|10|12)");
